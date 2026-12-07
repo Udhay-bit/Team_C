@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriFact - AI Image Detection</title>
+
+    <style>
+        :root {
+            --bg: #0b0c0f;
+            --card: #12151a;
+            --txt: #e9eef7;
+            --brand: #5b9cff;
+            --green: #22c55e;
+            --red: #ef4444;
+            --yellow: #eab308;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg') no-repeat center/cover;
+            opacity: 0.15;
+            z-index: -2;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center,
+                    rgba(91, 156, 255, 0.18),
+                    rgba(11, 12, 15, 0.9));
+            z-index: -1;
+        }
+
+        /* Navigation Bar */
+
+        nav {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            padding: 15px 30px;
+            background: rgba(11, 12, 15, 0.95);
+            border-bottom: 1px solid #26364d;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--brand);
+            text-shadow: 0 0 12px var(--brand);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        select {
+            background: #12151a;
+            color: var(--txt);
+            padding: 10px 15px;
+            border: 1px solid #64748b;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: 2px solid var(--brand);
+        }
+
+        /* Pages */
+
+        .page {
+            min-height: calc(100vh - 75px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 35px 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 12px var(--brand);
+        }
+
+        h2 {
+            font-size: 26px;
+            text-shadow: 0 0 8px var(--brand);
+        }
+
+        p {
+            color: #b8c7df;
+            line-height: 1.6;
+        }
+
+        /* Cards */
+
+        .card {
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            background: rgba(18, 21, 26, 0.96);
+            border: 1px solid #26364d;
+            border-radius: 16px;
+            box-shadow: 0 0 30px rgba(91, 156, 255, 0.15);
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #0f1116;
+            color: var(--txt);
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--brand);
+            box-shadow: 0 0 8px rgba(91, 156, 255, 0.3);
+        }
+
+        /* Buttons */
+
+        .btn {
+            padding: 12px 24px;
+            background: var(--brand);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px 4px;
+            box-shadow: 0 0 12px rgba(91, 156, 255, 0.4);
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 20px var(--brand);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .outline-btn {
+            padding: 10px 18px;
+            background: transparent;
+            color: var(--txt);
+            border: 1px solid var(--brand);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .outline-btn:hover {
+            background: rgba(91, 156, 255, 0.15);
+        }
+
+        .link {
+            color: var(--brand);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* Image Upload */
+
+        .upload-box {
+            border: 2px dashed var(--brand);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            background: rgba(91, 156, 255, 0.05);
+            cursor: pointer;
+        }
+
+        .upload-box:hover {
+            background: rgba(91, 156, 255, 0.12);
+        }
+
+        .upload-icon {
+            font-size: 45px;
+        }
+
+        #imagePreview {
+            max-width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin: 15px auto;
+            display: block;
+        }
+
+        #fileName {
+            overflow-wrap: anywhere;
+        }
+
+        /* Results */
+
+        .result-box {
+            background: #0f1116;
+            border: 1px solid #333;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .result-label {
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .real {
+            color: var(--green);
+        }
+
+        .fake {
+            color: var(--red);
+        }
+
+        .uncertain {
+            color: var(--yellow);
+        }
+
+        .error {
+            color: var(--red);
+            font-size: 14px;
+        }
+
+        .success {
+            color: var(--green);
+            font-size: 14px;
+        }
+
+        .loader {
+            width: 35px;
+            height: 35px;
+            border: 4px solid #333;
+            border-top-color: var(--brand);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        footer {
+            margin-top: 30px;
+            font-size: 13px;
+            color: #7f8da3;
+        }
+
+        @media(max-width: 600px) {
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            nav {
+                padding: 12px 15px;
+            }
+
+            .logo {
+                font-size: 22px;
+            }
+
+            .nav-right {
+                gap: 8px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            select {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ================= NAVIGATION ================= -->
+
+    <nav>
+
+        <div class="logo">VeriFact</div>
+
+        <div class="nav-right">
+
+            <select id="language" onchange="changeLanguage()" aria-label="Select language">
+
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="te">తెలుగు</option>
+
+            </select>
+
+            <button id="logoutBtn" class="outline-btn hidden" onclick="logout()" data-lang="logout">
+                Logout
+            </button>
+
+        </div>
+
+    </nav>
+
+
+    <!-- ================= WELCOME PAGE ================= -->
+
+    <section id="welcomePage" class="page">
+
+        <h1 data-lang="welcome">
+            Welcome to VeriFact
+        </h1>
+
+        <h2 data-lang="subtitle">
+            AI-Powered Fake Image Detection System
+        </h2>
+
+        <p data-lang="description">
+            Detect fake, manipulated and AI-generated
+            images using Artificial Intelligence.
+        </p>
+
+        <div>
+
+            <button class="btn" onclick="showPage('signupPage')" data-lang="signup">
+                Sign Up
+            </button>
+
+            <button class="outline-btn" onclick="showPage('loginPage')" data-lang="login">
+                Login
+            </button>
+
+        </div>
+
+        <p data-lang="welcomeNote">
+            Create an account or log in to get started.
+        </p>
+
+    </section>
+
+
+    <!-- ================= SIGN UP PAGE ================= -->
+
+    <section id="signupPage" class="page hidden">
+
+        <div class="card">
+
+            <h2 data-lang="createAccount">
+                Create Your Account
+            </h2>
+
+            <p data-lang="signupDescription">
+                Register to access VeriFact.
+            </p>
+
+            <form id="signupForm">
+
+                <input type="text" id="signupName" placeholder="Full Name" data-placeholder="fullName"
+                    autocomplete="name" required>
+
+                <input type="email" id="signupEmail" placeholder="Email Address" data-placeholder="email"
+                    autocomplete="email" required>
+
+                <input type="password" id="signupPassword" placeholder="Password" data-placeholder="password"
+                    autocomplete="new-password" minlength="6" required>
+
+                <input type="password" id="confirmPassword" placeholder="Confirm Password"
+                    data-placeholder="confirmPassword" autocomplete="new-password" minlength="6" required>
+
+                <button type="submit" class="btn" data-lang="signup">
+                    Sign Up
+                </button>
+
+            </form>
+
+            <p id="signupError" class="error"></p>
+
+            <p>
+
+                <span data-lang="alreadyAccount">
+                    Already have an account?
+                </span>
+
+                <a class="link" onclick="showPage('loginPage')" data-lang="login">
+                    Login
+                </a>
+
+            </p>
+
+            <button class="outline-btn" onclick="showPage('welcomePage')" data-lang="back">
+                Back
+            </button>
+
+            <p data-lang="demoNote" style="font-size:12px;">
+                Frontend demonstration only. Use test credentials.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= LOGIN PAGE ================= -->
+
+    <section id="loginPage" class="page hidden">
+
+        <div class="card">
+
+            <h2 data-lang="loginTitle">
+                Login to VeriFact
+            </h2>
+
+            <p data-lang="loginDescription">
+                Enter your details to continue.
+            </p>
+
+            <p id="loginSuccess" class="success"></p>
+
+            <form id="loginForm">
+
+                <input type="email" id="loginEmail" placeholder="Email Address" data-placeholder="email"
+                    autocomplete="email" required>
+
+                <input type="password" id="loginPassword" placeholder="Password" data-placeholder="password"
+                    autocomplete="current-password" minlength="6" required>
+
+                <button type="submit" class="btn" data-lang="login">
+                    Login
+                </button>
+
+            </form>
+
+            <p id="loginError" class="error"></p>
+
+            <p>
+
+                <span data-lang="noAccount">
+                    Don't have an account?
+                </span>
+
+                <a class="link" onclick="showPage('signupPage')" data-lang="signup">
+                    Sign Up
+                </a>
+
+            </p>
+
+            <button class="outline-btn" onclick="showPage('welcomePage')" data-lang="back">
+                Back
+            </button>
+
+            <p data-lang="demoNote" style="font-size:12px;">
+                Frontend demonstration only. Use test credentials.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= IMAGE CHECKER ================= -->
+
+    <section id="checkerPage" class="page hidden">
+
+        <h1 data-lang="checkerTitle">
+            AI Image Checker
+        </h1>
+
+        <p id="userGreeting"></p>
+
+        <p data-lang="checkerDescription">
+            Upload a photo to check whether it is genuine,
+            AI-generated or digitally manipulated.
+        </p>
+
+        <div class="card">
+
+            <h2 data-lang="uploadImage">
+                Upload Image
+            </h2>
+
+            <div class="upload-box" role="button" tabindex="0" onclick="document.getElementById('imageInput').click()"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('imageInput').click();}">
+
+                <div class="upload-icon">📷</div>
+
+                <p data-lang="clickUpload">
+                    Click here to upload a photo
+                </p>
+
+                <small data-lang="formats">
+                    JPG, JPEG, PNG, WEBP — Max 10 MB
+                </small>
+
+            </div>
+
+            <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" class="hidden">
+
+            <p id="fileName"></p>
+
+            <img id="imagePreview" class="hidden" alt="Uploaded image preview">
+
+            <button id="analyzeBtn" class="btn" onclick="analyzeImage()" data-lang="analyze" disabled>
+                Analyze Image
+            </button>
+
+            <button class="outline-btn" onclick="clearImage()" data-lang="clear">
+                Clear Image
+            </button>
+
+
+            <!-- Loading -->
+
+            <div id="loading" class="hidden">
+
+                <div class="loader"></div>
+
+                <p data-lang="analyzing">
+                    Analyzing your image...
+                </p>
+
+            </div>
+
+
+            <!-- Detection Result -->
+
+            <div id="resultBox" class="result-box hidden">
+
+                <div id="resultLabel" class="result-label"></div>
+
+                <p>
+                    <strong data-lang="imageType">Image Type:</strong>
+                    <span id="imageType"></span>
+                </p>
+
+                <p>
+                    <strong data-lang="confidence">AI Confidence:</strong>
+                    <span id="confidence"></span>
+                </p>
+
+                <p>
+                    <strong data-lang="explanation">Explanation:</strong>
+                </p>
+
+                <p id="explanation"></p>
+
+            </div>
+
+            <p id="errorMessage" class="error"></p>
+
+        </div>
+
+        <footer data-lang="subtitle">
+            AI-Powered Fake Image Detection System
+        </footer>
+
+    </section>
+
+
+    <!-- ================= JAVASCRIPT ================= -->
+
+    <script>
+
+        let currentLanguage = "en";
+        let selectedImage = null;
+        let previewURL = null;
+        let currentUser = null;
+        let lastResult = null;
+        let activeRequest = null;
+
+        // Temporary demo accounts.
+        // These are cleared when the page is refreshed.
+
+        const demoUsers = new Map();
+
+
+        // ================= LANGUAGE TRANSLATIONS =================
+
+        const translations = {
+
+            en: {
+
+                welcome: "Welcome to VeriFact",
+                subtitle: "AI-Powered Fake Image Detection System",
+                description: "Detect fake, manipulated and AI-generated images using Artificial Intelligence.",
+                signup: "Sign Up",
+                login: "Login",
+                logout: "Logout",
+                welcomeNote: "Create an account or log in to get started.",
+                createAccount: "Create Your Account",
+                signupDescription: "Register to access VeriFact.",
+                fullName: "Full Name",
+                email: "Email Address",
+                password: "Password",
+                confirmPassword: "Confirm Password",
+                alreadyAccount: "Already have an account?",
+                noAccount: "Don't have an account?",
+                loginTitle: "Login to VeriFact",
+                loginDescription: "Enter your details to continue.",
+                back: "Back",
+                checkerTitle: "AI Image Checker",
+                checkerDescription: "Upload a photo to check whether it is genuine, AI-generated or digitally manipulated.",
+                uploadImage: "Upload Image",
+                clickUpload: "Click here to upload a photo",
+                formats: "JPG, JPEG, PNG, WEBP — Max 10 MB",
+                analyze: "Analyze Image",
+                clear: "Clear Image",
+                analyzing: "Analyzing your image...",
+                imageType: "Image Type:",
+                confidence: "AI Confidence:",
+                explanation: "Explanation:",
+                passwordMismatch: "Passwords do not match.",
+                accountExists: "Account already exists. Please login.",
+                registrationSuccess: "Registration successful! Please login.",
+                invalidLogin: "Invalid email or password.",
+                invalidImage: "Please upload a valid image.",
+                sizeError: "Image size must be below 10 MB.",
+                backendError: "AI backend is not connected. Please start the image detection server.",
+                analysisError: "Image analysis failed. Please try again.",
+                real: "LIKELY GENUINE IMAGE",
+                ai: "LIKELY AI-GENERATED IMAGE",
+                fake: "POSSIBLY MANIPULATED IMAGE",
+                uncertain: "UNCERTAIN RESULT",
+                hello: "Welcome",
+                unavailable: "Not available",
+                demoNote: "Frontend demonstration only. Use test credentials."
+
+            },
+
+            hi: {
+
+                welcome: "VeriFact में आपका स्वागत है",
+                subtitle: "AI आधारित नकली चित्र पहचान प्रणाली",
+                description: "AI की सहायता से नकली, संपादित और AI द्वारा बनाई गई तस्वीरों की पहचान करें।",
+                signup: "पंजीकरण करें",
+                login: "लॉगिन",
+                logout: "लॉगआउट",
+                welcomeNote: "शुरू करने के लिए खाता बनाएं या लॉगिन करें।",
+                createAccount: "अपना खाता बनाएं",
+                signupDescription: "VeriFact का उपयोग करने के लिए पंजीकरण करें।",
+                fullName: "पूरा नाम",
+                email: "ईमेल पता",
+                password: "पासवर्ड",
+                confirmPassword: "पासवर्ड की पुष्टि करें",
+                alreadyAccount: "पहले से खाता है?",
+                noAccount: "खाता नहीं है?",
+                loginTitle: "VeriFact में लॉगिन करें",
+                loginDescription: "आगे बढ़ने के लिए अपनी जानकारी दर्ज करें।",
+                back: "वापस",
+                checkerTitle: "AI चित्र जाँच",
+                checkerDescription: "तस्वीर अपलोड करके जाँचें कि वह असली, AI द्वारा बनाई गई या संपादित है।",
+                uploadImage: "चित्र अपलोड करें",
+                clickUpload: "तस्वीर अपलोड करने के लिए यहाँ क्लिक करें",
+                formats: "JPG, JPEG, PNG, WEBP — अधिकतम 10 MB",
+                analyze: "चित्र की जाँच करें",
+                clear: "चित्र हटाएँ",
+                analyzing: "आपकी तस्वीर की जाँच हो रही है...",
+                imageType: "चित्र का प्रकार:",
+                confidence: "AI विश्वास स्तर:",
+                explanation: "स्पष्टीकरण:",
+                passwordMismatch: "पासवर्ड मेल नहीं खाते।",
+                accountExists: "खाता पहले से मौजूद है। लॉगिन करें।",
+                registrationSuccess: "पंजीकरण सफल! कृपया लॉगिन करें।",
+                invalidLogin: "गलत ईमेल या पासवर्ड।",
+                invalidImage: "कृपया सही चित्र अपलोड करें।",
+                sizeError: "चित्र का आकार 10 MB से कम होना चाहिए।",
+                backendError: "AI सर्वर कनेक्ट नहीं है।",
+                analysisError: "चित्र की जाँच विफल रही। पुनः प्रयास करें।",
+                real: "संभवतः असली चित्र",
+                ai: "संभवतः AI द्वारा बनाया गया चित्र",
+                fake: "संभवतः संपादित चित्र",
+                uncertain: "अनिश्चित परिणाम",
+                hello: "स्वागत है",
+                unavailable: "उपलब्ध नहीं",
+                demoNote: "केवल फ्रंटएंड प्रदर्शन। परीक्षण जानकारी का उपयोग करें।"
+
+            },
+
+            te: {
+
+                welcome: "VeriFact కు స్వాగతం",
+                subtitle: "AI ఆధారిత నకిలీ చిత్రాల గుర్తింపు వ్యవస్థ",
+                description: "కృత్రిమ మేధస్సుతో నకిలీ, మార్పు చేసిన మరియు AI సృష్టించిన చిత్రాలను గుర్తించండి.",
+                signup: "నమోదు చేసుకోండి",
+                login: "లాగిన్",
+                logout: "లాగ్ అవుట్",
+                welcomeNote: "ప్రారంభించడానికి ఖాతాను సృష్టించండి లేదా లాగిన్ అవ్వండి.",
+                createAccount: "మీ ఖాతాను సృష్టించండి",
+                signupDescription: "VeriFact ఉపయోగించడానికి నమోదు చేసుకోండి.",
+                fullName: "పూర్తి పేరు",
+                email: "ఈమెయిల్ చిరునామా",
+                password: "పాస్‌వర్డ్",
+                confirmPassword: "పాస్‌వర్డ్ నిర్ధారించండి",
+                alreadyAccount: "ఇప్పటికే ఖాతా ఉందా?",
+                noAccount: "ఖాతా లేదా?",
+                loginTitle: "VeriFact లో లాగిన్ అవ్వండి",
+                loginDescription: "కొనసాగించడానికి మీ వివరాలను నమోదు చేయండి.",
+                back: "వెనుకకు",
+                checkerTitle: "AI చిత్రాల పరిశీలన",
+                checkerDescription: "చిత్రం నిజమైనదా, AI సృష్టించినదా లేదా మార్పు చేసినదా తెలుసుకోవడానికి ఫోటోను అప్‌లోడ్ చేయండి.",
+                uploadImage: "చిత్రాన్ని అప్‌లోడ్ చేయండి",
+                clickUpload: "ఫోటో అప్‌లోడ్ చేయడానికి ఇక్కడ క్లిక్ చేయండి",
+                formats: "JPG, JPEG, PNG, WEBP — గరిష్ఠంగా 10 MB",
+                analyze: "చిత్రాన్ని పరిశీలించండి",
+                clear: "చిత్రాన్ని తొలగించండి",
+                analyzing: "మీ చిత్రాన్ని పరిశీలిస్తున్నాము...",
+                imageType: "చిత్రం రకం:",
+                confidence: "AI విశ్వాస స్థాయి:",
+                explanation: "వివరణ:",
+                passwordMismatch: "పాస్‌వర్డ్‌లు సరిపోలడం లేదు.",
+                accountExists: "ఖాతా ఇప్పటికే ఉంది. లాగిన్ అవ్వండి.",
+                registrationSuccess: "నమోదు విజయవంతమైంది! లాగిన్ అవ్వండి.",
+                invalidLogin: "ఈమెయిల్ లేదా పాస్‌వర్డ్ తప్పు.",
+                invalidImage: "దయచేసి సరైన చిత్రాన్ని అప్‌లోడ్ చేయండి.",
+                sizeError: "చిత్రం పరిమాణం 10 MB కంటే తక్కువగా ఉండాలి.",
+                backendError: "AI సర్వర్ కనెక్ట్ కాలేదు.",
+                analysisError: "చిత్ర పరిశీలన విఫలమైంది. మళ్ళీ ప్రయత్నించండి.",
+                real: "నిజమైన చిత్రం అయ్యే అవకాశం ఉంది",
+                ai: "AI సృష్టించిన చిత్రం అయ్యే అవకాశం ఉంది",
+                fake: "మార్పు చేసిన చిత్రం అయ్యే అవకాశం ఉంది",
+                uncertain: "అనిశ్చిత ఫలితం",
+                hello: "స్వాగతం",
+                unavailable: "అందుబాటులో లేదు",
+                demoNote: "ఇది ఫ్రంటెండ్ ప్రదర్శన మాత్రమే. పరీక్ష వివరాలను ఉపయోగించండి."
+
+            }
+
+        };
+
+
+        // ================= LANGUAGE FUNCTION =================
+
+        function t(key) {
+            return translations[currentLanguage][key] || key;
+        }
+
+        function setMessage(id, key) {
+
+            const element = document.getElementById(id);
+
+            element.dataset.message = key || "";
+            element.textContent = key ? t(key) : "";
+
+        }
+
+        function changeLanguage() {
+
+            currentLanguage =
+                document.getElementById("language").value;
+
+            document.documentElement.lang = currentLanguage;
+
+            document.querySelectorAll("[data-lang]")
+                .forEach(element => {
+
+                    element.textContent =
+                        t(element.dataset.lang);
+
+                });
+
+            document.querySelectorAll("[data-placeholder]")
+                .forEach(element => {
+
+                    element.placeholder =
+                        t(element.dataset.placeholder);
+
+                });
+
+            document.querySelectorAll("[data-message]")
+                .forEach(element => {
+
+                    element.textContent = element.dataset.message
+                        ? t(element.dataset.message)
+                        : "";
+
+                });
+
+            if (currentUser) {
+
+                document.getElementById("userGreeting")
+                    .textContent = t("hello") + ", " + currentUser.name;
+
+            }
+
+            if (lastResult) {
+                displayResult(lastResult);
+            }
+
+        }
+
+
+        // ================= PAGE NAVIGATION =================
+
+        function showPage(pageId) {
+
+            if (pageId === "checkerPage" && !currentUser) {
+                pageId = "loginPage";
+            }
+
+            document.querySelectorAll(".page")
+                .forEach(page => {
+
+                    page.classList.add("hidden");
+
+                });
+
+            document.getElementById(pageId)
+                .classList.remove("hidden");
+
+            document.getElementById("logoutBtn")
+                .classList.toggle(
+                    "hidden",
+                    pageId !== "checkerPage"
+                );
+
+            window.scrollTo(0, 0);
+
+        }
+
+
+        // ================= SIGN UP =================
+
+        document.getElementById("signupForm")
+            .addEventListener("submit", function (event) {
+
+                event.preventDefault();
+
+                const name =
+                    document.getElementById("signupName").value.trim();
+
+                const email =
+                    document.getElementById("signupEmail")
+                        .value.trim().toLowerCase();
+
+                const password =
+                    document.getElementById("signupPassword").value;
+
+                const confirmPassword =
+                    document.getElementById("confirmPassword").value;
+
+                setMessage("signupError", "");
+
+                if (password !== confirmPassword) {
+
+                    setMessage("signupError", "passwordMismatch");
+
+                    return;
+
+                }
+
+                if (demoUsers.has(email)) {
+
+                    setMessage("signupError", "accountExists");
+
+                    return;
+
+                }
+
+                // Demo only: temporary credentials in memory.
+                // Replace with backend registration API later.
+
+                demoUsers.set(email, {
+                    name: name,
+                    password: password
+                });
+
+                document.getElementById("signupForm").reset();
+
+                document.getElementById("loginEmail").value = email;
+
+                setMessage("loginError", "");
+                setMessage("loginSuccess", "registrationSuccess");
+
+                showPage("loginPage");
+
+            });
+
+
+        // ================= LOGIN =================
+
+        document.getElementById("loginForm")
+            .addEventListener("submit", function (event) {
+
+                event.preventDefault();
+
+                const email =
+                    document.getElementById("loginEmail")
+                        .value.trim().toLowerCase();
+
+                const password =
+                    document.getElementById("loginPassword").value;
+
+                const user = demoUsers.get(email);
+
+                setMessage("loginSuccess", "");
+
+                if (!user || user.password !== password) {
+
+                    setMessage("loginError", "invalidLogin");
+
+                    return;
+
+                }
+
+                currentUser = {
+                    name: user.name,
+                    email: email
+                };
+
+                setMessage("loginError", "");
+
+                document.getElementById("loginPassword").value = "";
+
+                document.getElementById("userGreeting")
+                    .textContent = t("hello") + ", " + currentUser.name;
+
+                showPage("checkerPage");
+
+            });
+
+
+        // ================= IMAGE UPLOAD =================
+
+        document.getElementById("imageInput")
+            .addEventListener("change", function (event) {
+
+                const file = event.target.files[0];
+
+                if (!file) {
+                    return;
+                }
+
+                clearImage(false);
+
+                const allowedTypes = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                ];
+
+                if (!allowedTypes.includes(file.type)) {
+
+                    setMessage("errorMessage", "invalidImage");
+
+                    event.target.value = "";
+
+                    return;
+
+                }
+
+                if (file.size > 10 * 1024 * 1024) {
+
+                    setMessage("errorMessage", "sizeError");
+
+                    event.target.value = "";
+
+                    return;
+
+                }
+
+                selectedImage = file;
+
+                document.getElementById("fileName")
+                    .textContent = file.name;
+
+                const preview =
+                    document.getElementById("imagePreview");
+
+                previewURL = URL.createObjectURL(file);
+
+                preview.src = previewURL;
+
+                preview.classList.remove("hidden");
+
+                document.getElementById("analyzeBtn")
+                    .disabled = false;
+
+            });
+
+
+        // ================= AI IMAGE ANALYSIS =================
+
+        async function analyzeImage() {
+
+            if (!selectedImage || !currentUser) {
+                return;
+            }
+
+            const loading =
+                document.getElementById("loading");
+
+            const analyzeBtn =
+                document.getElementById("analyzeBtn");
+
+            loading.classList.remove("hidden");
+
+            analyzeBtn.disabled = true;
+
+            document.getElementById("resultBox")
+                .classList.add("hidden");
+
+            lastResult = null;
+
+            setMessage("errorMessage", "");
+
+            const formData = new FormData();
+
+            formData.append("image", selectedImage);
+
+            formData.append("language", currentLanguage);
+
+            const controller = new AbortController();
+
+            activeRequest = controller;
+
+            try {
+
+                // Replace this URL with your team's backend API.
+
+                const response = await fetch(
+                    "http://localhost:5000/api/analyze-image",
+                    {
+                        method: "POST",
+                        body: formData,
+                        signal: controller.signal
+                    }
+                );
+
+                if (!response.ok) {
+
+                    throw new Error("analysisError");
+
+                }
+
+                const result = await response.json();
+
+                if (activeRequest === controller) {
+
+                    lastResult = result;
+
+                    displayResult(result);
+
+                }
+
+            } catch (error) {
+
+                if (error.name !== "AbortError" &&
+                    activeRequest === controller) {
+
+                    setMessage(
+                        "errorMessage",
+                        error instanceof TypeError
+                            ? "backendError"
+                            : "analysisError"
+                    );
+
+                }
+
+            } finally {
+
+                if (activeRequest === controller) {
+
+                    loading.classList.add("hidden");
+
+                    analyzeBtn.disabled = !selectedImage;
+
+                    activeRequest = null;
+
+                }
+
+            }
+
+        }
+
+
+        // ================= DISPLAY RESULT =================
+
+        function displayResult(result) {
+
+            const classification =
+                String(result.classification || "UNCERTAIN")
+                    .toUpperCase();
+
+            const label =
+                document.getElementById("resultLabel");
+
+            label.className = "result-label";
+
+            let resultKey = "uncertain";
+
+            if (classification === "REAL" ||
+                classification === "GENUINE") {
+
+                resultKey = "real";
+
+                label.classList.add("real");
+
+            } else if (classification === "AI_GENERATED") {
+
+                resultKey = "ai";
+
+                label.classList.add("fake");
+
+            } else if (classification === "FAKE" ||
+                classification === "MANIPULATED") {
+
+                resultKey = "fake";
+
+                label.classList.add("fake");
+
+            } else {
+
+                label.classList.add("uncertain");
+
+            }
+
+            label.textContent = t(resultKey);
+
+            document.getElementById("imageType")
+                .textContent = t(resultKey);
+
+            const confidence = result.confidence;
+
+            document.getElementById("confidence")
+                .textContent =
+                typeof confidence === "number" &&
+                    confidence >= 0 &&
+                    confidence <= 100
+                    ? confidence + "%"
+                    : t("unavailable");
+
+            document.getElementById("explanation")
+                .textContent =
+                result.explanations?.[currentLanguage] ||
+                result.explanation ||
+                t("unavailable");
+
+            document.getElementById("resultBox")
+                .classList.remove("hidden");
+
+        }
+
+
+        // ================= CLEAR IMAGE =================
+
+        function clearImage(resetInput = true) {
+
+            if (activeRequest) {
+
+                activeRequest.abort();
+
+                activeRequest = null;
+
+            }
+
+            selectedImage = null;
+
+            lastResult = null;
+
+            if (previewURL) {
+
+                URL.revokeObjectURL(previewURL);
+
+                previewURL = null;
+
+            }
+
+            if (resetInput) {
+
+                document.getElementById("imageInput").value = "";
+
+            }
+
+            document.getElementById("imagePreview")
+                .removeAttribute("src");
+
+            document.getElementById("imagePreview")
+                .classList.add("hidden");
+
+            document.getElementById("fileName").textContent = "";
+
+            document.getElementById("resultBox")
+                .classList.add("hidden");
+
+            document.getElementById("loading")
+                .classList.add("hidden");
+
+            document.getElementById("analyzeBtn").disabled = true;
+
+            setMessage("errorMessage", "");
+
+        }
+
+
+        // ================= LOGOUT =================
+
+        function logout() {
+
+            clearImage();
+
+            currentUser = null;
+
+            document.getElementById("loginForm").reset();
+
+            document.getElementById("userGreeting").textContent = "";
+
+            setMessage("loginSuccess", "");
+            setMessage("loginError", "");
+
+            showPage("loginPage");
+
+        }
+
+    </script>
+
+</body>
+
+</html>
