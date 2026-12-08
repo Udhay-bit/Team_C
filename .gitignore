@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.verifact_secret
+verifact.db
+*.db-shm
+*.db-wal
+.DS_Store
